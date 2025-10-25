@@ -1,0 +1,44 @@
+#include <iostream>
+
+using namespace std;
+enum operation {
+    ENCRYPT,
+    DECRYPT
+};
+
+void help()
+{
+    cerr << "---------------------------------------------------------" << endl;
+    cerr << "Usage: .\\main.exe source_path destination_path operation" << endl;
+    cerr << "operation is either 0 (encryption) or 1 (decryption)" << endl;
+    cerr << "---------------------------------------------------------" << endl;
+}
+
+int main(int argc, char *argv[])
+{
+    if (argc != 4) {
+        help();
+        return 0;
+    }
+
+    string source_path = argv[1];
+    string destination_path = argv[2];
+    operation op;
+
+    try {
+        op = (operation)stoi(argv[3]);
+    }
+    catch (const exception &e) {
+        help();
+        return 0;
+    }
+
+    if (op > 1) {
+        help();
+        return 0;
+    }
+
+    cout << "The arguments are A-OK!" << endl;
+
+    return 0;
+}
