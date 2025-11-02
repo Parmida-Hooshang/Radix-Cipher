@@ -11,5 +11,5 @@ enum operation {
     DECRYPT
 };
 
-void encrypt(ifstream &, ofstream &);
-void decrypt(ifstream &, ofstream &);
+void encrypt(string &, string &);
+void decrypt(string &, string &);

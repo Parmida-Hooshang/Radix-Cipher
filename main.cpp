@@ -43,10 +43,14 @@ int main(int argc, char *argv[])
         return 0;
     }
 
+    source.close();
+    destinatin.clear();
+    destinatin.close();
+
     if (op == ENCRYPT)
-        encrypt(source, destinatin);
+        encrypt(source_path, destination_path);
     else
-        decrypt(source, destinatin);
+        decrypt(source_path, destination_path);
 
 
     cout<<"Operation performed successfully!"<<endl;
