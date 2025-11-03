@@ -3,7 +3,7 @@
 
 using namespace std;
 
-const int KEY = 12;
+extern int KEY;
 const int BLOCK_SIZE = 4;
 
 enum operation {

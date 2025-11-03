@@ -1,10 +1,13 @@
 #include "header.hpp"
 
+int KEY;
+
 void help(bool file_issue = 0)
 {
     cerr << "---------------------------------------------------------" << endl;
-    cerr << "Usage: .\\main.exe source_path destination_path operation" << endl;
+    cerr << "Usage: .\\main.exe key source_path destination_path operation" << endl;
     cerr << "operation is either 0 (encryption) or 1 (decryption)" << endl;
+    cerr << "key is an integer between 2 and 31" << endl;
     if (file_issue)
         cerr << "File not found :(" << endl;
     cerr << "---------------------------------------------------------" << endl;
@@ -12,29 +15,29 @@ void help(bool file_issue = 0)
 
 int main(int argc, char *argv[])
 {
-    if (argc != 4) {
+    if (argc != 5) {
         help();
         return 0;
     }
 
-    string source_path = argv[1];
-    string destination_path = argv[2];
+    string source_path = argv[2];
+    string destination_path = argv[3];
     operation op;
 
     try {
-        op = (operation)stoi(argv[3]);
+        op = (operation)stoi(argv[4]);
+        KEY = stoi(argv[1]);
     }
     catch (const exception &e) {
         help();
         return 0;
     }
 
-    if (op > 1) {
+    if (op > 1 || KEY < 2 || KEY > 31) {
         help();
         return 0;
     }
 
-    // cout << "The arguments are A-OK!" << endl;
     ifstream source(source_path, ios::binary);
     ofstream destinatin(destination_path, ios::binary);
 
@@ -52,7 +55,6 @@ int main(int argc, char *argv[])
     else
         decrypt(source_path, destination_path);
 
-
-    cout<<"Operation performed successfully!"<<endl;
+    cout << "Operation performed successfully!" << endl;
     return 0;
 }
