@@ -1,13 +1,13 @@
 #include "header.hpp"
 #include <algorithm>
-#include <vector>
 #include <math.h>
+#include <vector>
 
-void num_to_coefs(int n, int base, vector<int> &coef)
+void num_to_coefs(long long int n, int digits, int base, vector<int> &coef)
 {
     coef.clear();
 
-    while (n) {
+    while (digits--) {
         coef.push_back(n % base);
         n /= base;
     }
@@ -68,13 +68,12 @@ void add_to_buffer_and_write(unsigned long long int num, int block_size, vector<
     int bytes = ((int)buffer.size() / 8);
     ofstream encrypted(encrypted_path, ios::binary | ios::app);
     for (int k = 0; k < bytes; k++) {
-        char byte = 0;
+        unsigned char byte = 0;
         for (int i = k * 8; i < (k + 1) * 8; i++) {
             byte <<= 1;
-            byte |= buffer[i];
+            byte |= static_cast<unsigned char>(buffer[i]);
         }
-        cout << byte << " --- \n";
-        encrypted.write(&byte, 1);
+        encrypted.write(reinterpret_cast<const char *>(&byte), 1);
     }
     encrypted.close();
 
@@ -99,14 +98,29 @@ void commit_buffer(vector<bool> &buffer, string &encrypted_path)
 
     ofstream encrypted(encrypted_path, ios::binary | ios::app);
     for (int k = 0; k < (int)buffer.size() / 8; k++) {
-        char byte = 0;
+        unsigned char byte = 0;
         for (int i = k * 8; i < (k + 1) * 8; i++) {
             byte <<= 1;
-            byte |= buffer[i];
+            byte |= static_cast<unsigned char>(buffer[i]);
         }
-        encrypted.write(&byte, 1);
+        encrypted.write(reinterpret_cast<const char *>(&byte), 1);
     }
     encrypted.close();
+}
+
+int remove_padding(unsigned long long int &num)
+{
+    int cnt = 0;
+    while (true) {
+        cnt++;
+        if (num % 2 == 1) {
+            num /= 2;
+            break;
+        }
+        else
+            num /= 2;
+    }
+    return cnt;
 }
 
 void encrypt(string &plain_path, string &encrypted_path)
@@ -117,7 +131,7 @@ void encrypt(string &plain_path, string &encrypted_path)
     int crypto_block_size = ceil(max_num_digits * log2(KEY));
 
     char block[BLOCK_SIZE];
-    int num;
+    unsigned long long int num;
     vector<int> coef;
     vector<bool> buffer;
 
@@ -126,13 +140,13 @@ void encrypt(string &plain_path, string &encrypted_path)
         num = 0;
         for (int i = 0; i < BLOCK_SIZE; i++) {
             num <<= 8;
-            num |= block[i];
+            num |= static_cast<unsigned char>(block[i]);
         }
 
-        num_to_coefs(num, KEY, coef);
+        num_to_coefs(num, max_num_digits, KEY, coef);
         affine_coefs_encrypt(coef, KEY);
         long long int encrypted = coefs_to_num(coef, KEY);
-        cout << encrypted << endl;
+
         add_to_buffer_and_write(encrypted, crypto_block_size, buffer, encrypted_path);
     }
 
@@ -140,13 +154,14 @@ void encrypt(string &plain_path, string &encrypted_path)
     num = 0;
     for (int i = 0; i < rest; i++) {
         num <<= 8;
-        num |= block[i];
+        num |= static_cast<unsigned char>(block[i]);
     }
 
-    unsigned long long int pad = (1 << ((4 - rest) * 8 - 1));
-    num = (num << ((4 - rest) * 8)) | pad;
+    unsigned long long int pad = (1LL << ((4 - rest) * 8 - 1));
+    num <<= (4 - rest) * 8;
+    num |= pad;
 
-    num_to_coefs(num, KEY, coef);
+    num_to_coefs(num, max_num_digits, KEY, coef);
     affine_coefs_encrypt(coef, KEY);
     long long int encrypted = coefs_to_num(coef, KEY);
 
@@ -161,4 +176,51 @@ void encrypt(string &plain_path, string &encrypted_path)
 void decrypt(string &encrypted_path, string &decrypted_path)
 {
     cout << "Initialize decryption..." << endl;
+
+    long long int max_num_digits = ceil(32.0 / log2(KEY));
+    int crypto_block_size = ceil(max_num_digits * log2(KEY));
+
+    unsigned char byte;
+    int cnt = 0;
+    unsigned long long int num = 0, tmp;
+    vector<int> coef;
+    vector<bool> buffer;
+
+    ifstream encrypted(encrypted_path, ios::binary);
+    while (encrypted.read(reinterpret_cast<char *>(&byte), 1)) {
+        num <<= 8;
+        num |= static_cast<unsigned char>(byte);
+        cnt += 8;
+
+        if (cnt >= crypto_block_size) {
+            tmp = num & ((1LL << (cnt - crypto_block_size)) - 1);
+            num >>= (cnt - crypto_block_size);
+
+            num_to_coefs(num, max_num_digits, KEY, coef);
+            affine_coefs_decrypt(coef, KEY);
+            num = coefs_to_num(coef, KEY);
+
+            // I need to see if this is the last block
+            // I shouldn't write the last block yet because it is padded
+            streampos current_position = encrypted.tellg();
+            encrypted.seekg(0, ios::end);
+            streampos end_position = encrypted.tellg();
+            streamsize remaining_bytes = end_position - current_position;
+            encrypted.seekg(current_position, ios::beg);
+
+            if (remaining_bytes >= (crypto_block_size / 8)) {
+                add_to_buffer_and_write(num, BLOCK_SIZE * 8, buffer, decrypted_path);
+                cnt -= crypto_block_size;
+                num = tmp;
+            }
+            else
+                break;
+        }
+    }
+
+    int padding_size = remove_padding(num);
+    if (padding_size != BLOCK_SIZE * 8)
+        add_to_buffer_and_write(num, BLOCK_SIZE * 8 - padding_size, buffer, decrypted_path);
+
+    encrypted.close();
 }
