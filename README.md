@@ -6,11 +6,17 @@
 ### 🧠 The Algorithm
 We know that each file is stored as binary data. Computers show the content of a file based on their interpretation of the bits. Suppose I take 32-bit blocks of this binary data and interpret each block as an integer. From this vantage point, any file is simply a sequence of integers. Consequently, if I alter these integers, the original content will be a secret to anyone without the key to revert the process. <br>
 One interesting method to alter an integer is related to its representation in different bases. More specifically, we can write $n$ in base $k$ as:
-$$n = a_{n}k^n + a_{n-1}k^{n-1} + ... + a_1k + a_0$$ $$0\le a_i<k$$
+
+$$n = a_{n}k^n + a_{n-1}k^{n-1} + ... + a_1k + a_0$$  $$0\le a_i<k$$
+
 We can encrypt an integer by changing $a_i$ to $b_i$ in a reversible way. One way to achieve this is to use an *Affine Cipher*.
-$$ b_i \equiv \gamma a_i + \beta \mod k$$ $$ gcd(\gamma , k) = 1 $$
+
+$$ b_i \equiv \gamma a_i + \beta \mod k$$  $$ gcd(\gamma , k) = 1 $$
+
 And to retrieve the original integer:
+
 $$ a_i \equiv \gamma^{-1} ( b_i - \beta) \mod k$$
+
 In the context of this project, we have $\beta = \lfloor k/2 \rfloor$ and $\gamma = k - 1$, taking advantage of the fact that $gcd(k, k-1) = 1$. <br>
 
 An intriguing point to notice is that although the input block is 32 bits long, the crypto block is not necessarily 32 bits. In fact, depending on the key, it might be longer. In the following sections, I will explain how the code handles this scenario.
@@ -47,7 +53,9 @@ Several functions have been developed to cover the mathematical operations we ne
 This function is responsible for reading 32-bit blocks, converting them to coefficients, encrypting the coefficients, and converting the result back to bits. <br>
 
 I previously mentioned that the crypto block might be longer than 32 bits. It's easy to notice that we can obtain the maximum block length using the following relation:
+
 $$ d = \lceil  log_k(2^{32} - 1)\rceil \approx \lceil log_k(2^{32}) \rceil$$
+
 $$ length = \lceil log_2(k^d - 1)\rceil \approx \lceil log_2(k^d) \rceil $$
 
 In fact, the crypto block might not even be divisible by $8$ (byte size); therefore, we may not be able to write a block as soon as it's ready. We need to keep the encrypted bits in a buffer until we can split them into bytes.<br>
